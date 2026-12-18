@@ -28,13 +28,30 @@ struct NotificationBannerView: View {
             .frame(maxWidth: 420, alignment: .center)
         }
         .buttonStyle(.plain)
-        // Interactive glass: the banner is a click-to-dismiss control, and
-        // interactive glass is what marks a glass surface as responsive
-        // (hover highlight, pointer feedback).
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .notificationBannerSurface()
         .accessibilityLabel("\(notification.kind.accessibilityName). \(notification.message)")
         .accessibilityHint("Dismisses the notification")
         .help("Dismiss")
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func notificationBannerSurface() -> some View {
+        if #available(macOS 26.0, *) {
+            // Interactive glass: the banner is a click-to-dismiss control, and
+            // interactive glass is what marks a glass surface as responsive
+            // (hover highlight, pointer feedback).
+            self.glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            self
+                .background(.regularMaterial, in: Capsule())
+                .overlay(
+                    Capsule()
+                        .strokeBorder(.quaternary, lineWidth: 1)
+                )
+                .shadow(color: Color(nsColor: .shadowColor).opacity(0.18), radius: 8, y: 3)
+        }
     }
 }
 

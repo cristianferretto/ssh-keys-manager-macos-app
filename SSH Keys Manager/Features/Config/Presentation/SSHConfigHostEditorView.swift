@@ -82,7 +82,7 @@ struct SSHConfigHostEditorView: View {
 
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
-                            ForEach(properties.enumerated(), id: \.element.id) { index, property in
+                            ForEach(Array(properties.enumerated()), id: \.element.id) { index, property in
                                 propertyRow(property, at: index)
                             }
                         }

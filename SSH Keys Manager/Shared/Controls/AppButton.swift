@@ -32,11 +32,19 @@ struct AppButton: View {
     var body: some View {
         switch tone {
         case .primary:
-            Button(action: action) { label }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .frame(maxWidth: expands ? .infinity : nil)
+            if #available(macOS 26.0, *) {
+                Button(action: action) { label }
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    .frame(maxWidth: expands ? .infinity : nil)
+            } else {
+                Button(action: action) { label }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    .frame(maxWidth: expands ? .infinity : nil)
+            }
         case .secondary:
             Button(action: action) { label }
                 .buttonStyle(.bordered)
