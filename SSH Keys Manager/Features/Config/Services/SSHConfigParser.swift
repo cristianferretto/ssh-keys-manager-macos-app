@@ -20,6 +20,17 @@ enum SSHConfigParser {
 
     nonisolated static func parseDocument(_ contents: String, configPath: String) -> SSHConfigDocumentSnapshot {
         let lines = SSHConfigLineRecord.split(contents)
+
+        var categoryGroups: [SSHConfigCategoryGroup] = []
+        var groupNamesByID: [String: String] = [:]
+        for line in lines {
+            if let group = SSHConfigCategoryTag.parseGroupDefinition(from: line.content),
+               groupNamesByID[group.id] == nil {
+                groupNamesByID[group.id] = group.name
+                categoryGroups.append(group)
+            }
+        }
+
         var segments: [SSHConfigDocumentSegment] = []
         var textBuffer = ""
         var current: PartialSSHConfigHostBlockSnapshot?
@@ -34,7 +45,10 @@ enum SSHConfigParser {
         }
 
         func appendBlock(_ block: PartialSSHConfigHostBlockSnapshot) {
-            guard let snapshot = block.snapshot(configPath: configPath) else {
+            guard let snapshot = block.snapshot(
+                configPath: configPath,
+                groupNamesByID: groupNamesByID
+            ) else {
                 return
             }
 
@@ -50,6 +64,49 @@ enum SSHConfigParser {
             textBuffer += current.pendingTrailingTrivia
         }
 
+        func extractLeadingLegacyCategoryFromTextBuffer() -> (rawText: String, category: String?) {
+            let bufferedLines = SSHConfigLineRecord.split(textBuffer)
+            guard !bufferedLines.isEmpty else {
+                return ("", nil)
+            }
+
+            var splitIndex = bufferedLines.endIndex
+            var resolvedCategory: String?
+
+            while splitIndex > bufferedLines.startIndex {
+                let candidateIndex = bufferedLines.index(before: splitIndex)
+                let candidate = bufferedLines[candidateIndex]
+                guard let parsedCategory = SSHConfigCategoryTag.parseLegacyInlineCategory(from: candidate.content) else {
+                    break
+                }
+
+                if resolvedCategory == nil {
+                    resolvedCategory = parsedCategory
+                }
+                splitIndex = candidateIndex
+            }
+
+            guard splitIndex < bufferedLines.endIndex else {
+                return ("", nil)
+            }
+
+            let leadingRawText = bufferedLines[splitIndex...].map(\.rawText).joined()
+            textBuffer = bufferedLines[..<splitIndex].map(\.rawText).joined()
+            return (leadingRawText, resolvedCategory)
+        }
+
+        func startHostBlock(host: String, line: SSHConfigLineRecord) -> PartialSSHConfigHostBlockSnapshot {
+            let leadingLegacy = extractLeadingLegacyCategoryFromTextBuffer()
+            flushTextBuffer()
+            return PartialSSHConfigHostBlockSnapshot(
+                host: host,
+                lineNumber: line.number,
+                firstLine: line.rawText,
+                leadingRawText: leadingLegacy.rawText,
+                legacyCategory: leadingLegacy.category
+            )
+        }
+
         for line in lines {
             let directive = SSHConfigDirective(line.content)
 
@@ -59,16 +116,19 @@ enum SSHConfigParser {
                     current = nil
 
                     if directive?.key == "host" {
-                        flushTextBuffer()
-                        current = PartialSSHConfigHostBlockSnapshot(
-                            host: directive?.value ?? "",
-                            lineNumber: line.number,
-                            firstLine: line.rawText
-                        )
+                        current = startHostBlock(host: directive?.value ?? "", line: line)
                     } else {
                         textBuffer += line.rawText
                     }
 
+                    continue
+                }
+
+                if let hostGroupID = SSHConfigCategoryTag.parseHostGroupID(from: line.content) {
+                    activeBlock = activeBlock.confirmPendingTrivia()
+                    activeBlock.append(line.rawText)
+                    activeBlock.setCategoryGroupID(hostGroupID)
+                    current = activeBlock
                     continue
                 }
 
@@ -93,12 +153,7 @@ enum SSHConfigParser {
                 continue
             }
 
-            flushTextBuffer()
-            current = PartialSSHConfigHostBlockSnapshot(
-                host: directive.value,
-                lineNumber: line.number,
-                firstLine: line.rawText
-            )
+            current = startHostBlock(host: directive.value, line: line)
         }
 
         if let current {
@@ -107,7 +162,7 @@ enum SSHConfigParser {
         }
 
         flushTextBuffer()
-        return SSHConfigDocumentSnapshot(segments: segments)
+        return SSHConfigDocumentSnapshot(segments: segments, categoryGroups: categoryGroups)
     }
 }
 
@@ -116,13 +171,23 @@ private struct PartialSSHConfigHostBlockSnapshot {
     let lineNumber: Int
     private(set) var rawText: String
     private(set) var pendingTrailingTrivia: String
+    private(set) var categoryGroupID: String?
+    private(set) var legacyCategory: String?
     var fields: [SSHConfigField]
 
-    nonisolated init(host: String, lineNumber: Int, firstLine: String) {
+    nonisolated init(
+        host: String,
+        lineNumber: Int,
+        firstLine: String,
+        leadingRawText: String = "",
+        legacyCategory: String? = nil
+    ) {
         self.host = host
         self.lineNumber = lineNumber
-        rawText = firstLine
+        rawText = leadingRawText + firstLine
         pendingTrailingTrivia = ""
+        self.categoryGroupID = nil
+        self.legacyCategory = legacyCategory
         self.fields = [
             SSHConfigField(
                 id: "\(lineNumber):host",
@@ -137,6 +202,10 @@ private struct PartialSSHConfigHostBlockSnapshot {
         rawText += text
     }
 
+    nonisolated mutating func setCategoryGroupID(_ groupID: String) {
+        categoryGroupID = groupID
+    }
+
     nonisolated func appendingPendingTrivia(_ text: String) -> Self {
         var copy = self
         copy.pendingTrailingTrivia += text
@@ -145,6 +214,11 @@ private struct PartialSSHConfigHostBlockSnapshot {
 
     nonisolated func confirmPendingTrivia() -> Self {
         var copy = self
+        for triviaLine in SSHConfigLineRecord.split(copy.pendingTrailingTrivia) {
+            if let parsedLegacy = SSHConfigCategoryTag.parseLegacyInlineCategory(from: triviaLine.content) {
+                copy.legacyCategory = parsedLegacy
+            }
+        }
         copy.rawText += copy.pendingTrailingTrivia
         copy.pendingTrailingTrivia = ""
         return copy
@@ -161,9 +235,19 @@ private struct PartialSSHConfigHostBlockSnapshot {
         )
     }
 
-    nonisolated func snapshot(configPath: String) -> SSHConfigHostBlockSnapshot? {
+    nonisolated func snapshot(
+        configPath: String,
+        groupNamesByID: [String: String]
+    ) -> SSHConfigHostBlockSnapshot? {
         guard !host.isEmpty else {
             return nil
+        }
+
+        let resolvedCategory: String?
+        if let categoryGroupID {
+            resolvedCategory = groupNamesByID[categoryGroupID] ?? legacyCategory
+        } else {
+            resolvedCategory = legacyCategory
         }
 
         let fingerprint = SHA256.hash(data: Data(rawText.utf8))
@@ -174,7 +258,9 @@ private struct PartialSSHConfigHostBlockSnapshot {
             host: host,
             lineNumber: lineNumber,
             fields: fields,
-            sourceFingerprint: fingerprint
+            sourceFingerprint: fingerprint,
+            category: resolvedCategory,
+            categoryGroupID: categoryGroupID
         )
         return SSHConfigHostBlockSnapshot(entry: entry, rawText: rawText)
     }

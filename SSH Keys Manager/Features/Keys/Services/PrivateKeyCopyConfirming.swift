@@ -20,6 +20,7 @@ final class NSAlertPrivateKeyCopyConfirmer: PrivateKeyCopyConfirming {
     private(set) var suppressConfirmationUntilAppRestarts = false
 
     nonisolated init() {}
+    nonisolated deinit {}
 
     func confirmCopy(keyName: String) -> Bool {
         suppressConfirmationUntilAppRestarts = false

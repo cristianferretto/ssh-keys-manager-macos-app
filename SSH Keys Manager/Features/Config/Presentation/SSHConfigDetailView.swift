@@ -4,7 +4,10 @@ struct SSHConfigDetailView: View {
     let entry: SSHConfigEntry?
     let emptyState: AppEmptyStateContent
     let isReadOnlyModeEnabled: Bool
+    let canOpenInTerminal: (SSHConfigEntry) -> Bool
+    let onOpenInTerminal: (SSHConfigEntry) -> Void
     let onEdit: (SSHConfigEntry) -> Void
+    let onDuplicate: (SSHConfigEntry) -> Void
     let onDelete: (SSHConfigEntry) -> Void
 
     var body: some View {
@@ -12,7 +15,10 @@ struct SSHConfigDetailView: View {
             SSHConfigDetailForm(
                 entry: entry,
                 isReadOnlyModeEnabled: isReadOnlyModeEnabled,
+                canOpenInTerminal: canOpenInTerminal(entry),
+                onOpenInTerminal: onOpenInTerminal,
                 onEdit: onEdit,
+                onDuplicate: onDuplicate,
                 onDelete: onDelete
             )
         } else {
@@ -26,7 +32,10 @@ private struct SSHConfigDetailForm: View {
 
     let entry: SSHConfigEntry
     let isReadOnlyModeEnabled: Bool
+    let canOpenInTerminal: Bool
+    let onOpenInTerminal: (SSHConfigEntry) -> Void
     let onEdit: (SSHConfigEntry) -> Void
+    let onDuplicate: (SSHConfigEntry) -> Void
     let onDelete: (SSHConfigEntry) -> Void
 
     var body: some View {
@@ -37,7 +46,10 @@ private struct SSHConfigDetailForm: View {
                 SSHConfigActionsSection(
                     entry: entry,
                     isReadOnlyModeEnabled: isReadOnlyModeEnabled,
+                    canOpenInTerminal: canOpenInTerminal,
+                    onOpenInTerminal: onOpenInTerminal,
                     onEdit: onEdit,
+                    onDuplicate: onDuplicate,
                     onDelete: onDelete
                 )
             }
@@ -68,6 +80,16 @@ private struct SSHConfigFieldsSection: View {
 
     var body: some View {
         InfoCard(spacing: 8, padding: 16) {
+            if let category = entry.category {
+                DetailField(
+                    title: "Category",
+                    value: category,
+                    isMonospaced: false,
+                    truncatesValue: true,
+                    labelWidth: detailLabelWidth
+                )
+            }
+
             ForEach(entry.fields) { field in
                 DetailField(
                     title: field.name,
@@ -92,17 +114,36 @@ private struct SSHConfigActionsSection: View {
 
     let entry: SSHConfigEntry
     let isReadOnlyModeEnabled: Bool
+    let canOpenInTerminal: Bool
+    let onOpenInTerminal: (SSHConfigEntry) -> Void
     let onEdit: (SSHConfigEntry) -> Void
+    let onDuplicate: (SSHConfigEntry) -> Void
     let onDelete: (SSHConfigEntry) -> Void
 
     var body: some View {
         InfoCard(spacing: 12, padding: 16) {
+            AppButton("Open in Terminal", systemImage: "terminal", tone: .primary, expands: true) {
+                onOpenInTerminal(entry)
+            }
+            .disabled(!canOpenInTerminal)
+            .help(
+                canOpenInTerminal
+                    ? "Open Terminal and start an SSH session for this host."
+                    : "Wildcard host patterns cannot be opened directly in Terminal."
+            )
+
             HStack(spacing: itemSpacing) {
                 AppButton("Edit Entry", systemImage: "pencil", expands: true) {
                     onEdit(entry)
                 }
                 .disabled(isReadOnlyModeEnabled)
                 .help(isReadOnlyModeEnabled ? readOnlyHelp : "Edit this host entry.")
+
+                AppButton("Duplicate", systemImage: "doc.on.doc", expands: true) {
+                    onDuplicate(entry)
+                }
+                .disabled(isReadOnlyModeEnabled)
+                .help(isReadOnlyModeEnabled ? readOnlyHelp : "Duplicate this host entry.")
 
                 AppButton("Delete Entry", systemImage: "trash", tone: .destructive, expands: true) {
                     onDelete(entry)

@@ -7,8 +7,18 @@ struct SSHConfigHostBlockSnapshot: Equatable {
 
     nonisolated func normalizedRawText(propertyIndent: String) -> String {
         SSHConfigLineRecord.split(rawText).enumerated().map { index, line in
-            guard index > 0,
-                  !line.isTrivia,
+            guard index > 0 else {
+                return line.rawText
+            }
+
+            if SSHConfigCategoryTag.parseHostGroupID(from: line.content) != nil {
+                let contentWithoutLeadingWhitespace = String(
+                    line.content.drop(while: { $0 == " " || $0 == "\t" })
+                )
+                return propertyIndent + contentWithoutLeadingWhitespace + line.lineEnding
+            }
+
+            guard !line.isTrivia,
                   let directive = SSHConfigDirective(line.content),
                   directive.key != "host",
                   directive.key != "match" else {

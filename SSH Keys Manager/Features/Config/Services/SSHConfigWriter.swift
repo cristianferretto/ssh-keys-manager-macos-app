@@ -3,6 +3,10 @@ import Foundation
 enum SSHConfigWriterError: LocalizedError, Equatable, Sendable {
     case emptyHost
     case invalidHost
+    case emptyCategory
+    case invalidCategory
+    case duplicateCategory(String)
+    case categoryGroupNotFound(String)
     case invalidPropertyName(String)
     case invalidPropertyValue(String)
     case hostBlockNotFound
@@ -13,6 +17,14 @@ enum SSHConfigWriterError: LocalizedError, Equatable, Sendable {
             return "Host alias is required."
         case .invalidHost:
             return "Host alias cannot contain line breaks."
+        case .emptyCategory:
+            return "Category name is required."
+        case .invalidCategory:
+            return "Category cannot contain line breaks."
+        case .duplicateCategory(let name):
+            return "A category named \"\(name)\" already exists."
+        case .categoryGroupNotFound(let name):
+            return "The category \"\(name)\" could not be found in SSH config."
         case .invalidPropertyName(let name):
             return "\(name) is not a valid SSH config property name."
         case .invalidPropertyValue(let name):
@@ -36,9 +48,9 @@ enum SSHConfigWriter {
         let directoryURL: URL
 
         switch mutation {
-        case .add:
+        case .add, .createCategoryGroup:
             directoryURL = try preparedConfigDirectoryURL(for: directoryPath)
-        case .update, .delete:
+        case .update, .delete, .renameCategoryGroup:
             directoryURL = URL(
                 fileURLWithPath: (directoryPath as NSString).expandingTildeInPath,
                 isDirectory: true
@@ -62,9 +74,9 @@ enum SSHConfigWriter {
         let existingContents: String
 
         switch mutation {
-        case .add:
+        case .add, .createCategoryGroup:
             existingContents = (try? String(contentsOf: configURL, encoding: .utf8)) ?? ""
-        case .update, .delete:
+        case .update, .delete, .renameCategoryGroup:
             existingContents = try String(contentsOf: configURL, encoding: .utf8)
         }
 
@@ -133,6 +145,7 @@ enum SSHConfigWriter {
 
     nonisolated static func renderedEntry(
         for request: SSHConfigHostSaveRequest,
+        categoryGroupID: String? = nil,
         lineEnding: String = newline,
         propertyIndentation: SSHConfigHostPropertyIndentation = .default
     ) throws -> String {
@@ -161,6 +174,10 @@ enum SSHConfigWriter {
             }
 
             lines.append("\(propertyIndentation.value)\(name) \(value)")
+        }
+
+        if let categoryGroupID, !categoryGroupID.isEmpty {
+            lines.append("\(propertyIndentation.value)\(SSHConfigCategoryTag.renderedHostGroupLine(id: categoryGroupID))")
         }
 
         return lines.joined(separator: lineEnding) + lineEnding

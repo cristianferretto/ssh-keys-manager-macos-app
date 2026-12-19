@@ -20,9 +20,27 @@ struct ConfigMenuCommands: Commands {
             // missing config file too, so the menu item does as well.
             .disabled(model.isConfigFileMissing || model.isReadOnlyModeEnabled || model.hasActiveSheet)
 
+            Button("Open in Terminal") {
+                if let entry = model.selectedConfigEntry {
+                    model.openConfigHostInTerminal(entry)
+                }
+            }
+            .disabled(!model.canOpenSelectedConfigEntryInTerminal)
+
+            Divider()
+
             Button("Edit Host…") {
                 if let entry = model.selectedConfigEntry {
                     model.activeConfigSheet = .edit(entry)
+                }
+            }
+            .disabled(!model.hasSelectedConfigEntry || model.isReadOnlyModeEnabled || model.hasActiveSheet)
+
+            Button("Duplicate Host") {
+                if let entry = model.selectedConfigEntry {
+                    Task {
+                        await model.duplicateConfigHost(entry)
+                    }
                 }
             }
             .disabled(!model.hasSelectedConfigEntry || model.isReadOnlyModeEnabled || model.hasActiveSheet)
@@ -44,6 +62,46 @@ struct ConfigMenuCommands: Commands {
             Button("Check Host Reachability") {
                 model.checkConfigHostReachability()
             }
+
+            Divider()
+
+            Toggle("Group by Category", isOn: $model.isConfigGroupedByCategory)
+
+            Button("New Category…") {
+                model.activeConfigSheet = .createGroup
+            }
+            .disabled(model.isConfigFileMissing || model.isReadOnlyModeEnabled || model.hasActiveSheet)
+
+            Button("Rename Category…") {
+                let initialGroupName: String? = if case .category(let name) = model.selectedConfigCategoryFilter {
+                    name
+                } else {
+                    nil
+                }
+                model.activeConfigSheet = .renameGroup(initialGroupName: initialGroupName)
+            }
+            .disabled(
+                model.availableConfigCategories.isEmpty
+                    || model.isConfigFileMissing
+                    || model.isReadOnlyModeEnabled
+                    || model.hasActiveSheet
+            )
+
+            Picker("Category", selection: $model.selectedConfigCategoryFilter) {
+                Text("All (\(model.configEntries.count))")
+                    .tag(SSHConfigCategoryFilter.all)
+
+                ForEach(model.availableConfigCategories, id: \.self) { category in
+                    Text("\(category) (\(model.configEntryCount(for: category)))")
+                        .tag(SSHConfigCategoryFilter.category(category))
+                }
+
+                if model.uncategorizedConfigEntryCount > 0, !model.availableConfigCategories.isEmpty {
+                    Text("Uncategorized (\(model.uncategorizedConfigEntryCount))")
+                        .tag(SSHConfigCategoryFilter.uncategorized)
+                }
+            }
+            .pickerStyle(.inline)
 
             Divider()
 

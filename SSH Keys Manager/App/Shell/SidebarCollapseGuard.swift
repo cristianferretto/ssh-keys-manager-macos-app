@@ -13,6 +13,8 @@ import SwiftUI
 /// re-renders.
 final class SidebarCollapseGuard {
     private static var observers: [NSObjectProtocol] = []
+
+    nonisolated deinit {}
     private static var isApplying = false
     private static var reassertTimer: Timer?
     private static var observedWidths: [ObjectIdentifier: CGFloat] = [:]

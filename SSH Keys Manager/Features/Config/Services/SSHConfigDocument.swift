@@ -9,6 +9,10 @@ struct SSHConfigDocument: Equatable {
         snapshot.entries
     }
 
+    nonisolated var categoryGroups: [SSHConfigCategoryGroup] {
+        snapshot.categoryGroups
+    }
+
     nonisolated static func load(fromDirectory directoryPath: String) throws -> Self {
         let configURL = sshConfigURL(for: directoryPath)
         guard FileManager.default.fileExists(atPath: configURL.path) else {
@@ -32,10 +36,10 @@ struct SSHConfigDocument: Equatable {
         fromDirectory directoryPath: String
     ) throws -> Self {
         switch mutation {
-        case .add:
+        case .add, .createCategoryGroup:
             try createEmptyIfMissing(inDirectory: directoryPath)
             return try load(fromDirectory: directoryPath)
-        case .update, .delete:
+        case .update, .delete, .renameCategoryGroup:
             return try load(fromDirectory: directoryPath)
         }
     }

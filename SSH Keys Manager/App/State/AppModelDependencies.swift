@@ -4,6 +4,7 @@ struct AppModelDependencies {
     let keyStorage: any SSHKeyStorageManaging
     let configStorage: any SSHConfigStorageManaging
     let hostReachabilityChecker: any SSHHostReachabilityChecking
+    let terminalLauncher: any SSHTerminalLaunching
     let keyActions: any SSHKeyActionHandling
     let preferences: any AppPreferencesManaging
     let workspaceValidator: any SSHWorkspaceValidating
@@ -15,6 +16,7 @@ struct AppModelDependencies {
         keyStorage: any SSHKeyStorageManaging,
         configStorage: any SSHConfigStorageManaging,
         hostReachabilityChecker: any SSHHostReachabilityChecking = SSHHostReachabilityChecker(),
+        terminalLauncher: any SSHTerminalLaunching = SSHTerminalLauncher(),
         keyActions: any SSHKeyActionHandling,
         preferences: any AppPreferencesManaging = AppPreferences(),
         workspaceValidator: any SSHWorkspaceValidating = SSHWorkspaceValidator(),
@@ -24,6 +26,7 @@ struct AppModelDependencies {
         self.keyStorage = keyStorage
         self.configStorage = configStorage
         self.hostReachabilityChecker = hostReachabilityChecker
+        self.terminalLauncher = terminalLauncher
         self.keyActions = keyActions
         self.preferences = preferences
         self.workspaceValidator = workspaceValidator
@@ -43,6 +46,7 @@ struct AppModelDependencies {
             keyStorage: keyStorage,
             configStorage: configStorage,
             hostReachabilityChecker: SSHHostReachabilityChecker(),
+            terminalLauncher: SSHTerminalLauncher(),
             keyActions: keyActions,
             preferences: preferences,
             workspaceValidator: workspaceValidator,
@@ -69,6 +73,7 @@ struct AppModelDependencies {
             keyStorage: SSHKeyStorage(keyStore: keyStore),
             configStorage: SSHConfigStorage(),
             hostReachabilityChecker: SSHHostReachabilityChecker(),
+            terminalLauncher: SSHTerminalLauncher(),
             keyActions: SSHKeyFileActions(),
             preferences: preferences,
             workspaceValidator: SSHWorkspaceValidator(),

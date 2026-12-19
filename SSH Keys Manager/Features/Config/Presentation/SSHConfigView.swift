@@ -21,6 +21,8 @@ struct SSHConfigView: View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
             SSHConfigSidebar(
                 entries: model.displayedConfigEntries,
+                showsCategorySections: model.showsConfigCategorySections,
+                categorySections: model.displayedConfigCategorySections,
                 sshDirectoryPath: model.sshDirectoryPath,
                 isLoading: model.isLoadingConfig,
                 errorMessage: model.configErrorMessage,
@@ -79,6 +81,27 @@ struct SSHConfigView: View {
 
                 ToolbarItem(placement: .primaryAction) {
                     if showsSeparateActions {
+                        SSHConfigCategoryMenu(
+                            selectedFilter: $model.selectedConfigCategoryFilter,
+                            isGroupedByCategory: $model.isConfigGroupedByCategory,
+                            categories: model.availableConfigCategories,
+                            totalCount: model.configEntries.count,
+                            uncategorizedCount: model.uncategorizedConfigEntryCount,
+                            countForCategory: model.configEntryCount(for:),
+                            canMutateCategories: !model.isConfigFileMissing && !model.isReadOnlyModeEnabled,
+                            onCreateCategory: {
+                                model.activeConfigSheet = .createGroup
+                            },
+                            onRenameCategory: {
+                                model.activeConfigSheet = .renameGroup(initialGroupName: activeFilterCategoryName)
+                            }
+                        )
+                        .font(.body.weight(.medium))
+                    }
+                }
+
+                ToolbarItem(placement: .primaryAction) {
+                    if showsSeparateActions {
                         Button(
                             "Check SSH host reachability",
                             systemImage: "dot.radiowaves.left.and.right"
@@ -110,6 +133,23 @@ struct SSHConfigView: View {
                                 showsIconOnlyLabel: false
                             )
 
+                            SSHConfigCategoryMenu(
+                                selectedFilter: $model.selectedConfigCategoryFilter,
+                                isGroupedByCategory: $model.isConfigGroupedByCategory,
+                                categories: model.availableConfigCategories,
+                                totalCount: model.configEntries.count,
+                                uncategorizedCount: model.uncategorizedConfigEntryCount,
+                                countForCategory: model.configEntryCount(for:),
+                                canMutateCategories: !model.isConfigFileMissing && !model.isReadOnlyModeEnabled,
+                                onCreateCategory: {
+                                    model.activeConfigSheet = .createGroup
+                                },
+                                onRenameCategory: {
+                                    model.activeConfigSheet = .renameGroup(initialGroupName: activeFilterCategoryName)
+                                },
+                                showsIconOnlyLabel: false
+                            )
+
                             Button(
                                 "Check SSH host reachability",
                                 systemImage: "dot.radiowaves.left.and.right"
@@ -138,8 +178,17 @@ struct SSHConfigView: View {
                 entry: model.selectedConfigEntry,
                 emptyState: configDetailEmptyState,
                 isReadOnlyModeEnabled: model.isReadOnlyModeEnabled,
+                canOpenInTerminal: model.canOpenConfigEntryInTerminal,
+                onOpenInTerminal: { entry in
+                    model.openConfigHostInTerminal(entry)
+                },
                 onEdit: { entry in
                     model.activeConfigSheet = .edit(entry)
+                },
+                onDuplicate: { entry in
+                    Task {
+                        await model.duplicateConfigHost(entry)
+                    }
                 },
                 onDelete: { entry in
                     model.activeConfigSheet = .delete(entry)
@@ -185,15 +234,37 @@ struct SSHConfigView: View {
     private var configRowActions: SSHConfigRowActions {
         SSHConfigRowActions(
             canMutateExistingFiles: !model.isReadOnlyModeEnabled,
+            canOpenInTerminal: model.canOpenConfigEntryInTerminal,
+            openInTerminal: { entry in
+                model.selectedConfigEntryID = entry.id
+                model.openConfigHostInTerminal(entry)
+            },
             edit: { entry in
                 model.selectedConfigEntryID = entry.id
                 model.activeConfigSheet = .edit(entry)
             },
+            duplicate: { entry in
+                model.selectedConfigEntryID = entry.id
+                Task {
+                    await model.duplicateConfigHost(entry)
+                }
+            },
             delete: { entry in
                 model.selectedConfigEntryID = entry.id
                 model.activeConfigSheet = .delete(entry)
+            },
+            renameCategory: { category in
+                model.activeConfigSheet = .renameGroup(initialGroupName: category)
             }
         )
+    }
+
+    private var activeFilterCategoryName: String? {
+        if case .category(let name) = model.selectedConfigCategoryFilter {
+            return name
+        }
+
+        return nil
     }
 
     private var configDetailEmptyState: AppEmptyStateContent {

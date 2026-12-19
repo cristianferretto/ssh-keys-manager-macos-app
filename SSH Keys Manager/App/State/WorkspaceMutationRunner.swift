@@ -76,34 +76,39 @@ struct WorkspaceMutationRunner {
         fallbackID: SSHConfigEntry.ID? = nil,
         preferLastHostMatch: Bool = false
     ) {
+        let targetEntry: SSHConfigEntry?
         if let fallbackID,
-           model.originalConfigEntries.contains(where: { $0.id == fallbackID }) {
-            model.selectedConfigEntryID = fallbackID
+           let matchedByID = model.originalConfigEntries.first(where: { $0.id == fallbackID }) {
+            targetEntry = matchedByID
+        } else if let host {
+            targetEntry = preferLastHostMatch
+                ? model.originalConfigEntries.last(where: { $0.host == host })
+                : model.originalConfigEntries.first(where: { $0.host == host })
+        } else {
+            targetEntry = nil
+        }
+
+        if let targetEntry {
+            if !model.selectedConfigCategoryFilter.matches(targetEntry) {
+                model.selectedConfigCategoryFilter = .all
+            }
+
+            model.selectedConfigEntryID = targetEntry.id
             return
         }
 
-        if let host {
-            let matchedEntry = preferLastHostMatch
-                ? model.originalConfigEntries.last(where: { $0.host == host })
-                : model.originalConfigEntries.first(where: { $0.host == host })
-
-            if let matchedEntry {
-                model.selectedConfigEntryID = matchedEntry.id
-                return
-            }
-        }
-
-        model.selectedConfigEntryID = model.configEntries.first?.id
+        model.selectedConfigEntryID = model.displayedConfigEntries.first?.id
     }
 
     func selectNextConfigEntry(afterDeletingAt previousIndex: Int) {
-        guard !model.configEntries.isEmpty else {
+        let visibleEntries = model.displayedConfigEntries
+        guard !visibleEntries.isEmpty else {
             model.selectedConfigEntryID = nil
             return
         }
 
-        let nextIndex = min(previousIndex, model.configEntries.count - 1)
-        model.selectedConfigEntryID = model.configEntries[nextIndex].id
+        let nextIndex = min(previousIndex, visibleEntries.count - 1)
+        model.selectedConfigEntryID = visibleEntries[nextIndex].id
     }
 
     func invalidateConfigHostReachability() {

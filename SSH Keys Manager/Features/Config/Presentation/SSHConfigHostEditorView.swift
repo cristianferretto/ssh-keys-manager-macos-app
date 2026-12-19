@@ -13,11 +13,13 @@ struct SSHConfigHostEditorView: View {
     let mode: SSHConfigHostEditorMode
     let configPath: String
     let identityFileOptions: [SSHConfigIdentityFileOption]
-    let onSave: (SSHConfigHostSaveRequest) async throws -> Void
+    let availableCategories: [String]
+    let onSave: @MainActor (SSHConfigHostSaveRequest) async throws -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var host: String
+    @State private var category: String
     @State private var properties: [SSHConfigHostPropertyValue]
     @State private var submitController = AsyncActionController()
     @State private var moveControlSnapshot: [SSHConfigHostPropertyValue.ID: SSHConfigPropertyMoveAvailability] = [:]
@@ -27,15 +29,19 @@ struct SSHConfigHostEditorView: View {
         mode: SSHConfigHostEditorMode,
         configPath: String,
         identityFileOptions: [SSHConfigIdentityFileOption],
+        availableCategories: [String] = [],
         initialHost: String,
+        initialCategory: String = "",
         initialProperties: [SSHConfigHostPropertyValue],
-        onSave: @escaping (SSHConfigHostSaveRequest) async throws -> Void
+        onSave: @escaping @MainActor (SSHConfigHostSaveRequest) async throws -> Void
     ) {
         self.mode = mode
         self.configPath = configPath
         self.identityFileOptions = identityFileOptions
+        self.availableCategories = availableCategories
         self.onSave = onSave
         _host = State(initialValue: initialHost)
+        _category = State(initialValue: initialCategory)
         _properties = State(initialValue: initialProperties)
     }
 
@@ -56,6 +62,31 @@ struct SSHConfigHostEditorView: View {
                         GridRow {
                             AppFormFieldLabel(title: "Host alias")
                             AppFormTextField("Host alias", text: $host, showsLabel: false)
+                        }
+
+                        AppFormCapsuleDivider()
+
+                        GridRow {
+                            AppFormFieldLabel(title: "Category")
+                            HStack(spacing: 8) {
+                                AppFormTextField("Optional (e.g. br52-cp)", text: $category, showsLabel: false)
+
+                                if !availableCategories.isEmpty {
+                                    AppFormIconMenuButton(
+                                        leadingSystemImage: "folder",
+                                        items: availableCategories.map { existingCategory in
+                                            AppFormMenuItem(
+                                                title: existingCategory,
+                                                value: existingCategory
+                                            )
+                                        },
+                                        help: "Choose an existing category"
+                                    ) { selectedCategory in
+                                        category = selectedCategory
+                                    }
+                                    .disabled(submitController.isPerforming)
+                                }
+                            }
                         }
                     }
 
@@ -328,7 +359,11 @@ struct SSHConfigHostEditorView: View {
             return
         }
 
-        let request = SSHConfigHostSaveRequest(host: host, properties: properties)
+        let request = SSHConfigHostSaveRequest(
+            host: host,
+            properties: properties,
+            category: SSHConfigCategoryTag.normalizedCategory(category)
+        )
 
         submitController.run(
             operation: {

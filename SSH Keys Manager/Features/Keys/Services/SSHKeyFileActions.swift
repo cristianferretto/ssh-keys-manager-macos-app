@@ -23,6 +23,10 @@ final class SSHKeyFileActions: SSHKeyActionHandling {
         self.workspace = workspace
     }
 
+    // Explicit nonisolated deinit avoids Swift 6.2's synthesized isolated deinit
+    // (`swift_task_deinitOnExecutor`), which crashes on macOS 15 x86_64.
+    nonisolated deinit {}
+
     func reveal(_ key: SSHKeyItem) {
         let urls = [
             key.privateKeyPath,

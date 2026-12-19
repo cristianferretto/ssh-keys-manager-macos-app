@@ -23,6 +23,8 @@ final class ReadOnlyMenuValidation {
         self.model = model
     }
 
+    nonisolated deinit {}
+
     static func installIfNeeded(model: AppModel) {
         guard !isInstalled else {
             return
@@ -64,7 +66,10 @@ final class ReadOnlyMenuValidation {
             ("Change Passphrase…", canMutateExistingFiles),
             ("Delete…", canMutateExistingFiles),
             ("Edit Host…", canMutateExistingFiles),
+            ("Duplicate Host", canMutateExistingFiles),
             ("Delete Host…", canMutateExistingFiles),
+            ("New Category…", canMutateExistingFiles),
+            ("Rename Category…", canMutateExistingFiles),
         ] {
             firstMenuItem(titled: title)?.isEnabled = isEnabled
         }

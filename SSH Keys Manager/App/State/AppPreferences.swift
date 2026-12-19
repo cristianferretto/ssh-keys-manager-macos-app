@@ -13,6 +13,7 @@ protocol AppPreferencesManaging {
     var showsMenuBarItem: Bool { get }
     var clipboardClearSeconds: Int { get }
     var confirmPrivateKeyCopy: Bool { get }
+    var isConfigGroupedByCategory: Bool { get }
     func setSSHDirectoryPath(_ path: String)
     func setIncludeSubfolders(_ isEnabled: Bool)
     func setSubfolderScope(_ scope: SSHSubfolderScope)
@@ -25,6 +26,7 @@ protocol AppPreferencesManaging {
     func setShowsMenuBarItem(_ isEnabled: Bool)
     func setClipboardClearSeconds(_ seconds: Int)
     func setConfirmPrivateKeyCopy(_ isEnabled: Bool)
+    func setConfigGroupedByCategory(_ isEnabled: Bool)
 }
 
 struct AppPreferences: AppPreferencesManaging {
@@ -44,6 +46,7 @@ struct AppPreferences: AppPreferencesManaging {
         static let showsMenuBarItem = "showsMenuBarItem"
         static let clipboardClearSeconds = "clipboardClearSeconds"
         static let confirmPrivateKeyCopy = "confirmPrivateKeyCopy"
+        static let isConfigGroupedByCategory = "isConfigGroupedByCategory"
     }
 
     private let userDefaults: UserDefaults
@@ -113,6 +116,10 @@ struct AppPreferences: AppPreferencesManaging {
         userDefaults.object(forKey: Keys.confirmPrivateKeyCopy) as? Bool ?? true
     }
 
+    var isConfigGroupedByCategory: Bool {
+        userDefaults.object(forKey: Keys.isConfigGroupedByCategory) as? Bool ?? true
+    }
+
     func setSSHDirectoryPath(_ path: String) {
         userDefaults.set(
             SSHWorkspacePath.normalizeDirectoryPath(path),
@@ -171,6 +178,10 @@ struct AppPreferences: AppPreferencesManaging {
 
     func setConfirmPrivateKeyCopy(_ isEnabled: Bool) {
         userDefaults.set(isEnabled, forKey: Keys.confirmPrivateKeyCopy)
+    }
+
+    func setConfigGroupedByCategory(_ isEnabled: Bool) {
+        userDefaults.set(isEnabled, forKey: Keys.isConfigGroupedByCategory)
     }
 
     private static func normalizedClipboardClearSeconds(_ seconds: Int) -> Int {

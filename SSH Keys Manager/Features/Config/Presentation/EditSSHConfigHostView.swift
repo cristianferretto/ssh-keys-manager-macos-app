@@ -4,14 +4,17 @@ struct EditSSHConfigHostView: View {
     let entry: SSHConfigEntry
     let configPath: String
     let identityFileOptions: [SSHConfigIdentityFileOption]
-    let onSave: (SSHConfigHostSaveRequest) async throws -> Void
+    let availableCategories: [String]
+    let onSave: @MainActor (SSHConfigHostSaveRequest) async throws -> Void
 
     var body: some View {
         SSHConfigHostEditorView(
             mode: .edit,
             configPath: configPath,
             identityFileOptions: identityFileOptions,
+            availableCategories: availableCategories,
             initialHost: entry.host,
+            initialCategory: entry.category ?? "",
             initialProperties: entry.editableProperties,
             onSave: onSave
         )

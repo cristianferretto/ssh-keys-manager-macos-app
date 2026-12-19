@@ -21,6 +21,8 @@ import SwiftUI
 final class KeysShortcutRouter {
     private static var monitor: Any?
 
+    nonisolated deinit {}
+
     static func installIfNeeded(model: AppModel) {
         guard monitor == nil else {
             return

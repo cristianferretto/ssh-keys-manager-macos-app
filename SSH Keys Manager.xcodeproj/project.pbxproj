@@ -188,6 +188,12 @@
 		A0000000000000000000104C /* SSHConfigDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000004C /* SSHConfigDocument.swift */; };
 		A00000000000000000001051 /* SidebarComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000051 /* SidebarComponents.swift */; };
 		A00000000000000000001052 /* SidebarCollapseGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000052 /* SidebarCollapseGuard.swift */; };
+		A000000000000000000010CD /* SSHConfigCategoryTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000CD /* SSHConfigCategoryTag.swift */; };
+		A000000000000000000010CE /* SSHTerminalLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000CE /* SSHTerminalLauncher.swift */; };
+		A000000000000000000010CF /* SSHConfigCategoryMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000CF /* SSHConfigCategoryMenu.swift */; };
+		A000000000000000000010D0 /* SSHConfigEnhancementsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000D0 /* SSHConfigEnhancementsTests.swift */; };
+		A000000000000000000010D1 /* CreateSSHConfigGroupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000D1 /* CreateSSHConfigGroupView.swift */; };
+		A000000000000000000010D2 /* RenameSSHConfigGroupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000D2 /* RenameSSHConfigGroupView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -383,6 +389,12 @@
 		A0000000000000000000004A /* AppModel+ConfigReachability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+ConfigReachability.swift"; sourceTree = "<group>"; };
 		A0000000000000000000004B /* WorkspaceMutationRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceMutationRunner.swift; sourceTree = "<group>"; };
 		A0000000000000000000004C /* SSHConfigDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHConfigDocument.swift; sourceTree = "<group>"; };
+		A000000000000000000000CD /* SSHConfigCategoryTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHConfigCategoryTag.swift; sourceTree = "<group>"; };
+		A000000000000000000000CE /* SSHTerminalLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHTerminalLauncher.swift; sourceTree = "<group>"; };
+		A000000000000000000000CF /* SSHConfigCategoryMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHConfigCategoryMenu.swift; sourceTree = "<group>"; };
+		A000000000000000000000D0 /* SSHConfigEnhancementsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHConfigEnhancementsTests.swift; sourceTree = "<group>"; };
+		A000000000000000000000D1 /* CreateSSHConfigGroupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateSSHConfigGroupView.swift; sourceTree = "<group>"; };
+		A000000000000000000000D2 /* RenameSSHConfigGroupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenameSSHConfigGroupView.swift; sourceTree = "<group>"; };
 		F763D5CD2F99202000B0E8E2 /* SSH Keys Manager.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "SSH Keys Manager.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -532,6 +544,7 @@
 				A00000000000000000000046 /* PrivateKeyCopyConfirmationTests.swift */,
 				A00000000000000000000024 /* SSHKeyStoreTests.swift */,
 				A00000000000000000000053 /* HIGParityTests.swift */,
+				A000000000000000000000D0 /* SSHConfigEnhancementsTests.swift */,
 			);
 			path = "SSH Keys ManagerTests";
 			sourceTree = "<group>";
@@ -540,6 +553,7 @@
 			isa = PBXGroup;
 			children = (
 				A00000000000000000000007 /* SSHConfigEntry.swift */,
+				A000000000000000000000CD /* SSHConfigCategoryTag.swift */,
 				A00000000000000000000034 /* SSHConfigField.swift */,
 				A00000000000000000000035 /* SSHConfigHostProperty.swift */,
 				A00000000000000000000036 /* SSHConfigHostSaveRequest.swift */,
@@ -552,6 +566,9 @@
 			isa = PBXGroup;
 			children = (
 				A0000000000000000000008A /* SSHConfigRowActions.swift */,
+				A000000000000000000000CF /* SSHConfigCategoryMenu.swift */,
+				A000000000000000000000D1 /* CreateSSHConfigGroupView.swift */,
+				A000000000000000000000D2 /* RenameSSHConfigGroupView.swift */,
 				A0000000000000000000008B /* AddSSHConfigHostView.swift */,
 				A0000000000000000000008C /* EditSSHConfigHostView.swift */,
 				A0000000000000000000008D /* SSHConfigHostEditorMode.swift */,
@@ -580,6 +597,7 @@
 				A00000000000000000000030 /* SSHConfigStorage.swift */,
 				A0000000000000000000004C /* SSHConfigDocument.swift */,
 				A00000000000000000000049 /* SSHHostReachabilityChecker.swift */,
+				A000000000000000000000CE /* SSHTerminalLauncher.swift */,
 				A00000000000000000000038 /* SSHConfigWriter.swift */,
 			);
 			path = Services;
@@ -901,6 +919,7 @@
 				A00000000000000000001046 /* PrivateKeyCopyConfirmationTests.swift in Sources */,
 				A00000000000000000001024 /* SSHKeyStoreTests.swift in Sources */,
 				A00000000000000000001053 /* HIGParityTests.swift in Sources */,
+				A000000000000000000010D0 /* SSHConfigEnhancementsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -925,6 +944,11 @@
 				A0000000000000000000104B /* WorkspaceMutationRunner.swift in Sources */,
 				A00000000000000000001005 /* AppTab.swift in Sources */,
 				A00000000000000000001007 /* SSHConfigEntry.swift in Sources */,
+				A000000000000000000010CD /* SSHConfigCategoryTag.swift in Sources */,
+				A000000000000000000010CE /* SSHTerminalLauncher.swift in Sources */,
+				A000000000000000000010CF /* SSHConfigCategoryMenu.swift in Sources */,
+				A000000000000000000010D1 /* CreateSSHConfigGroupView.swift in Sources */,
+				A000000000000000000010D2 /* RenameSSHConfigGroupView.swift in Sources */,
 				A00000000000000000001008 /* SSHKeyItem.swift in Sources */,
 				A0000000000000000000101E /* SSHKeyItem+Naming.swift in Sources */,
 				A0000000000000000000101C /* SSHKeyListKind.swift in Sources */,
@@ -1298,7 +1322,7 @@
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = NO;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
@@ -1331,7 +1355,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = NO;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;

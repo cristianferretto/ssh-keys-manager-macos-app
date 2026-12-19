@@ -6,6 +6,8 @@ enum SSHConfigSheet: Identifiable {
     case add
     case edit(SSHConfigEntry)
     case delete(SSHConfigEntry)
+    case createGroup
+    case renameGroup(initialGroupName: String?)
 
     var id: String {
         switch self {
@@ -15,6 +17,10 @@ enum SSHConfigSheet: Identifiable {
             return "edit:\(entry.id)"
         case .delete(let entry):
             return "delete:\(entry.id)"
+        case .createGroup:
+            return "createGroup"
+        case .renameGroup(let initialGroupName):
+            return "renameGroup:\(initialGroupName ?? "")"
         }
     }
 }

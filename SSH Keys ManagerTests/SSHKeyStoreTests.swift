@@ -3734,7 +3734,7 @@ private actor FakeSSHConfigStorage: SSHConfigStorageManaging {
         case .delete(let entry):
             let deletedHost = await MainActor.run { entry.host }
             deletedHosts.append(deletedHost)
-        case .add, .update:
+        case .add, .update, .createCategoryGroup, .renameCategoryGroup:
             XCTFail("Unexpected config mutation: \(mutation)")
         }
     }
@@ -3770,7 +3770,7 @@ private actor RecordingAddSSHConfigStorage: SSHConfigStorageManaging {
         case .add(let request):
             let addedHost = await MainActor.run { request.trimmedHost }
             addedHosts.append(addedHost)
-        case .update, .delete:
+        case .update, .delete, .createCategoryGroup, .renameCategoryGroup:
             XCTFail("Unexpected config mutation: \(mutation)")
         }
     }

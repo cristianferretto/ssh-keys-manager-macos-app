@@ -43,12 +43,30 @@ extension AppModel {
 
     func reloadConfigEntries(from directoryPath: String) async throws {
         let entries = try await configStorage.loadEntries(from: directoryPath)
+        let categoryGroups = (try? await configStorage.loadCategoryGroups(from: directoryPath)) ?? []
         guard directoryPath == sshDirectoryPath else {
             return
         }
 
         originalConfigEntries = entries
         configEntries = sortedConfigEntries(entries)
+        configCategoryGroups = categoryGroups
+        reconcileConfigCategoryFilter()
+    }
+
+    func reconcileConfigCategoryFilter() {
+        switch selectedConfigCategoryFilter {
+        case .all:
+            break
+        case .uncategorized:
+            if !configEntries.contains(where: { $0.category == nil }) {
+                selectedConfigCategoryFilter = .all
+            }
+        case .category(let category):
+            if !availableConfigCategories.contains(category) {
+                selectedConfigCategoryFilter = .all
+            }
+        }
     }
 
     func validateWorkspaceDirectory(at directoryPath: String) throws -> String {

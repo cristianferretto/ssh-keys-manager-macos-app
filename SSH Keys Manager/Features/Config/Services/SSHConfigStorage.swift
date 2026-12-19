@@ -4,10 +4,13 @@ enum SSHConfigMutation: Hashable, Sendable {
     case add(SSHConfigHostSaveRequest)
     case update(entry: SSHConfigEntry, request: SSHConfigHostSaveRequest)
     case delete(entry: SSHConfigEntry)
+    case createCategoryGroup(name: String)
+    case renameCategoryGroup(oldName: String, newName: String)
 }
 
 nonisolated protocol SSHConfigStorageManaging: Sendable {
     func loadEntries(from directoryPath: String) async throws -> [SSHConfigEntry]
+    func loadCategoryGroups(from directoryPath: String) async throws -> [SSHConfigCategoryGroup]
     func apply(
         _ mutation: SSHConfigMutation,
         inDirectory directoryPath: String,
@@ -24,6 +27,10 @@ nonisolated protocol SSHConfigStorageManaging: Sendable {
 }
 
 extension SSHConfigStorageManaging {
+    nonisolated func loadCategoryGroups(from directoryPath: String) async throws -> [SSHConfigCategoryGroup] {
+        []
+    }
+
     nonisolated func renameIdentityFileReferences(
         _ replacements: [String: String],
         inDirectory directoryPath: String,
@@ -35,6 +42,10 @@ extension SSHConfigStorageManaging {
 actor SSHConfigStorage: SSHConfigStorageManaging {
     func loadEntries(from directoryPath: String) async throws -> [SSHConfigEntry] {
         try SSHConfigDocument.load(fromDirectory: directoryPath).entries
+    }
+
+    func loadCategoryGroups(from directoryPath: String) async throws -> [SSHConfigCategoryGroup] {
+        try SSHConfigDocument.load(fromDirectory: directoryPath).categoryGroups
     }
 
     func apply(

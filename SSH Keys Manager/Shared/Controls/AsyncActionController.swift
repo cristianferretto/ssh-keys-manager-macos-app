@@ -39,4 +39,6 @@ final class AsyncActionController {
         task?.cancel()
         task = nil
     }
+
+    nonisolated deinit {}
 }

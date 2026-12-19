@@ -25,12 +25,14 @@ extension AppModel {
     }
 
     func addConfigHost(_ request: SSHConfigHostSaveRequest) async throws {
+        let mutation = SSHConfigMutation.add(request)
+        let targetHost = request.trimmedHost
         let runner = WorkspaceMutationRunner(model: self)
 
         try await runner.runConfigMutation { directoryPath in
             do {
                 try await configStorage.apply(
-                    .add(request),
+                    mutation,
                     inDirectory: directoryPath,
                     propertyIndentation: hostPropertyIndentation,
                     backupLimit: configBackupLimit
@@ -46,10 +48,10 @@ extension AppModel {
 
                 runner.invalidateConfigHostReachability()
                 runner.restoreSelectedConfigEntry(
-                    host: request.trimmedHost,
+                    host: targetHost,
                     preferLastHostMatch: true
                 )
-                showNotification("Added SSH config host \(request.trimmedHost)", kind: .success)
+                showNotification("Added SSH config host \(targetHost)", kind: .success)
             } catch {
                 configErrorMessage = "Unable to add SSH config host: \(error.localizedDescription)"
                 throw error
@@ -58,12 +60,15 @@ extension AppModel {
     }
 
     func updateConfigHost(_ entry: SSHConfigEntry, with request: SSHConfigHostSaveRequest) async throws {
+        let mutation = SSHConfigMutation.update(entry: entry, request: request)
+        let targetHost = request.trimmedHost
+        let fallbackID = entry.id
         let runner = WorkspaceMutationRunner(model: self)
 
         try await runner.runConfigMutation { directoryPath in
             do {
                 try await configStorage.apply(
-                    .update(entry: entry, request: request),
+                    mutation,
                     inDirectory: directoryPath,
                     propertyIndentation: hostPropertyIndentation,
                     backupLimit: configBackupLimit
@@ -78,8 +83,8 @@ extension AppModel {
                 }
 
                 runner.invalidateConfigHostReachability()
-                runner.restoreSelectedConfigEntry(host: request.trimmedHost, fallbackID: entry.id)
-                showNotification("Updated SSH config host \(request.trimmedHost)", kind: .success)
+                runner.restoreSelectedConfigEntry(host: targetHost, fallbackID: fallbackID)
+                showNotification("Updated SSH config host \(targetHost)", kind: .success)
             } catch {
                 configErrorMessage = "Unable to update SSH config host: \(error.localizedDescription)"
                 throw error
@@ -118,6 +123,150 @@ extension AppModel {
             } catch {
                 configErrorMessage = "Unable to delete SSH config host \(selectedConfigEntry.host): \(error.localizedDescription)"
                 throw error
+            }
+        }
+    }
+
+    func duplicateConfigHost(_ entry: SSHConfigEntry) async {
+        let duplicatedHost = SSHConfigEntry.suggestedDuplicateHost(
+            for: entry.host,
+            existingHosts: Set(originalConfigEntries.map(\.host))
+        )
+        let properties = entry.fields
+            .filter { $0.normalizedName != "host" }
+            .map { SSHConfigHostPropertyValue(name: $0.name, value: $0.value) }
+        let request = SSHConfigHostSaveRequest(
+            host: duplicatedHost,
+            properties: properties,
+            category: entry.category
+        )
+        let runner = WorkspaceMutationRunner(model: self)
+
+        do {
+            try await runner.runConfigMutation { directoryPath in
+                do {
+                    try await configStorage.apply(
+                        .add(request),
+                        inDirectory: directoryPath,
+                        propertyIndentation: hostPropertyIndentation,
+                        backupLimit: configBackupLimit
+                    )
+                    guard runner.isCurrentWorkspace(directoryPath) else {
+                        return
+                    }
+
+                    try await reloadConfigEntries(from: directoryPath)
+                    guard runner.isCurrentWorkspace(directoryPath) else {
+                        return
+                    }
+
+                    runner.invalidateConfigHostReachability()
+                    runner.restoreSelectedConfigEntry(
+                        host: duplicatedHost,
+                        preferLastHostMatch: true
+                    )
+                    showNotification(
+                        "Duplicated SSH config host \(entry.host) as \(duplicatedHost)",
+                        kind: .success
+                    )
+                } catch {
+                    configErrorMessage = "Unable to duplicate SSH config host \(entry.host): \(error.localizedDescription)"
+                    throw error
+                }
+            }
+        } catch is ReadOnlyModeRestrictionError {
+            return
+        } catch {
+            showNotification(
+                "Unable to duplicate SSH config host: \(error.localizedDescription)",
+                kind: .danger
+            )
+        }
+    }
+
+    func createConfigCategoryGroup(named rawName: String) async throws {
+        let trimmedName = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let mutation = SSHConfigMutation.createCategoryGroup(name: trimmedName)
+        let runner = WorkspaceMutationRunner(model: self)
+
+        try await runner.runConfigMutation { directoryPath in
+            do {
+                try await configStorage.apply(
+                    mutation,
+                    inDirectory: directoryPath,
+                    propertyIndentation: hostPropertyIndentation,
+                    backupLimit: configBackupLimit
+                )
+                guard runner.isCurrentWorkspace(directoryPath) else {
+                    return
+                }
+
+                try await reloadConfigEntries(from: directoryPath)
+                guard runner.isCurrentWorkspace(directoryPath) else {
+                    return
+                }
+
+                showNotification("Created category \(trimmedName)", kind: .success)
+            } catch {
+                configErrorMessage = "Unable to create category: \(error.localizedDescription)"
+                throw error
+            }
+        }
+    }
+
+    func renameConfigCategoryGroup(from oldName: String, to rawNewName: String) async throws {
+        let trimmedNewName = rawNewName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let mutation = SSHConfigMutation.renameCategoryGroup(oldName: oldName, newName: trimmedNewName)
+        let wasFilteringOldCategory = selectedConfigCategoryFilter == .category(oldName)
+        let runner = WorkspaceMutationRunner(model: self)
+
+        try await runner.runConfigMutation { directoryPath in
+            do {
+                try await configStorage.apply(
+                    mutation,
+                    inDirectory: directoryPath,
+                    propertyIndentation: hostPropertyIndentation,
+                    backupLimit: configBackupLimit
+                )
+                guard runner.isCurrentWorkspace(directoryPath) else {
+                    return
+                }
+
+                try await reloadConfigEntries(from: directoryPath)
+                guard runner.isCurrentWorkspace(directoryPath) else {
+                    return
+                }
+
+                if wasFilteringOldCategory {
+                    selectedConfigCategoryFilter = .category(trimmedNewName)
+                }
+
+                showNotification("Renamed category \(oldName) to \(trimmedNewName)", kind: .success)
+            } catch {
+                configErrorMessage = "Unable to rename category: \(error.localizedDescription)"
+                throw error
+            }
+        }
+    }
+
+    func openConfigHostInTerminal(_ entry: SSHConfigEntry) {
+        guard let alias = SSHTerminalCommandBuilder.connectableHostAlias(for: entry) else {
+            showNotification(
+                SSHTerminalLaunchError.unconnectableHost(entry.host).localizedDescription,
+                kind: .warning
+            )
+            return
+        }
+
+        let directoryPath = sshDirectoryPath
+        let launcher = terminalLauncher
+
+        Task {
+            do {
+                try await launcher.openSSHConnection(for: entry, sshDirectoryPath: directoryPath)
+                showNotification("Opened Terminal for \(alias)", kind: .success)
+            } catch {
+                showNotification(error.localizedDescription, kind: .danger)
             }
         }
     }
@@ -203,6 +352,7 @@ private extension AppModel {
 
                 configEntries = []
                 originalConfigEntries = []
+                configCategoryGroups = []
                 selectedConfigEntryID = nil
                 isConfigFileMissing = true
             } catch {
@@ -212,6 +362,7 @@ private extension AppModel {
 
                 configEntries = []
                 originalConfigEntries = []
+                configCategoryGroups = []
                 selectedConfigEntryID = nil
                 configErrorMessage = "Unable to load SSH config: \(error.localizedDescription)"
             }

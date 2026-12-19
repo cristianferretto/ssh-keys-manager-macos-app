@@ -2,6 +2,8 @@ import SwiftUI
 
 struct SSHConfigSidebar: View {
     let entries: [SSHConfigEntry]
+    let showsCategorySections: Bool
+    let categorySections: [SSHConfigCategorySection]
     let sshDirectoryPath: String
     let isLoading: Bool
     let errorMessage: String?
@@ -43,6 +45,8 @@ struct SSHConfigSidebar: View {
 
             SSHConfigEntryList(
                 entries: entries,
+                showsCategorySections: showsCategorySections,
+                categorySections: categorySections,
                 isLoading: isLoading,
                 errorMessage: errorMessage,
                 emptyStateContent: emptyStateContent,

@@ -127,9 +127,22 @@ final class AppModel {
 
     var configSearchText = ""
     var configEntries: [SSHConfigEntry]
+    var configCategoryGroups: [SSHConfigCategoryGroup] = []
     var configSortOrder: SSHConfigSortOrder = .original {
         didSet {
             configEntries = sortedConfigEntries(originalConfigEntries)
+        }
+    }
+    var isConfigGroupedByCategory: Bool {
+        didSet {
+            preferences.setConfigGroupedByCategory(isConfigGroupedByCategory)
+        }
+    }
+    var selectedConfigCategoryFilter: SSHConfigCategoryFilter = .all {
+        didSet {
+            if !displayedConfigEntries.contains(where: { $0.id == selectedConfigEntryID }) {
+                selectedConfigEntryID = displayedConfigEntries.first?.id
+            }
         }
     }
 
@@ -150,6 +163,7 @@ final class AppModel {
     let keyStorage: any SSHKeyStorageManaging
     let configStorage: any SSHConfigStorageManaging
     let hostReachabilityChecker: any SSHHostReachabilityChecking
+    let terminalLauncher: any SSHTerminalLaunching
     let keyActions: any SSHKeyActionHandling
     let preferences: any AppPreferencesManaging
     let workspaceValidator: any SSHWorkspaceValidating
@@ -182,6 +196,7 @@ final class AppModel {
         self.keyStorage = resolvedDependencies.keyStorage
         self.configStorage = resolvedDependencies.configStorage
         self.hostReachabilityChecker = resolvedDependencies.hostReachabilityChecker
+        self.terminalLauncher = resolvedDependencies.terminalLauncher
         self.keyActions = resolvedDependencies.keyActions
         self.preferences = resolvedDependencies.preferences
         self.workspaceValidator = resolvedDependencies.workspaceValidator
@@ -197,6 +212,7 @@ final class AppModel {
         self.isReadOnlyModeEnabled = resolvedDependencies.preferences.isReadOnlyModeEnabled
         self.isMinimizeToMenuBarEnabled = resolvedDependencies.preferences.isMinimizeToMenuBarEnabled
         self.showsMenuBarItem = resolvedDependencies.preferences.showsMenuBarItem
+        self.isConfigGroupedByCategory = resolvedDependencies.preferences.isConfigGroupedByCategory
         // Quick status (path/existence/executability only) keeps init
         // synchronous; the functional subprocess probe runs off the main
         // thread and refines the status asynchronously.
@@ -347,12 +363,45 @@ final class AppModel {
     /// every write site, including the model extensions.
     private(set) var displayedKeys: [SSHKeyItem] = []
 
+    var canOpenSelectedConfigEntryInTerminal: Bool {
+        selectedConfigEntry.map(canOpenConfigEntryInTerminal) ?? false
+    }
+
+    func canOpenConfigEntryInTerminal(_ entry: SSHConfigEntry) -> Bool {
+        SSHTerminalCommandBuilder.connectableHostAlias(for: entry) != nil
+    }
+
+    var availableConfigCategories: [String] {
+        let entryCategories = configEntries.compactMap(\.category)
+        let definedCategories = configCategoryGroups.map(\.name)
+        return Set(entryCategories + definedCategories).sorted {
+            $0.localizedStandardCompare($1) == .orderedAscending
+        }
+    }
+
+    var uncategorizedConfigEntryCount: Int {
+        configEntries.filter { $0.category == nil }.count
+    }
+
+    func configEntryCount(for category: String) -> Int {
+        configEntries.filter { $0.category == category }.count
+    }
+
     var displayedConfigEntries: [SSHConfigEntry] {
+        let categoryFiltered = configEntries.filter { selectedConfigCategoryFilter.matches($0) }
         if configSearchText.isEmpty {
-            return configEntries
+            return categoryFiltered
         }
 
-        return configEntries.filter { SSHConfigEntry.fuzzyMatches(query: configSearchText, in: $0) }
+        return categoryFiltered.filter { SSHConfigEntry.fuzzyMatches(query: configSearchText, in: $0) }
+    }
+
+    var displayedConfigCategorySections: [SSHConfigCategorySection] {
+        SSHConfigCategorySection.sections(from: displayedConfigEntries)
+    }
+
+    var showsConfigCategorySections: Bool {
+        isConfigGroupedByCategory && displayedConfigEntries.contains { $0.category != nil }
     }
 
     var selectedConfigEntry: SSHConfigEntry? {
@@ -371,4 +420,6 @@ final class AppModel {
     /// cached flag (see `recomputeSSHDirectoryRevealability`) instead of a
     /// per-render stat.
     private(set) var isSSHDirectoryRevealable = false
+
+    nonisolated deinit {}
 }

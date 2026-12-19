@@ -144,6 +144,8 @@ private final class MenuBarKeyCommand {
     init(key: SSHKeyItem) {
         self.key = key
     }
+
+    nonisolated deinit {}
 }
 
 private extension SSHKeyItem {

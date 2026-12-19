@@ -25,6 +25,7 @@ final class AppScenePresenter {
     private(set) var settingsWindowRequestedThisSession = false
 
     private init() {}
+    nonisolated deinit {}
 
     func install(_ openWindow: OpenWindowAction) {
         self.openWindow = openWindow
